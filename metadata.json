@@ -1,0 +1,5 @@
+{
+  "name": " Cinnamon Resto Order App ",
+  "description": "A web application for restaurant staff at The Cinnamon Resto to manage table and room orders efficiently. Staff can log in, take new orders, add items to existing orders, void items with a reason, and process payments.",
+  "requestFramePermissions": []
+}
