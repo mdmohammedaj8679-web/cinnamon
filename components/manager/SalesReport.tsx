@@ -4,7 +4,7 @@ import { useAppContext } from '../../context/AppContext';
 import { Order, Expense } from '../../types';
 import { ArrowLeftIcon } from '../ui/Icons';
 
-// Helper to calculate order totals
+// Helper to calculate order metrics
 const calculateOrderMetrics = (order: Order) => {
     const subTotalBeforeDiscount = order.items.reduce((acc, item) => (item.status === 'ordered' ? acc + item.price * item.quantity : acc), 0);
     const discountAmount = subTotalBeforeDiscount * (order.discount / 100);
@@ -223,13 +223,11 @@ export const SalesReport: React.FC = () => {
                 </div>
 
                 <div className="bg-white rounded-lg shadow p-4 max-w-4xl mx-auto">
-                    {/* FIX: Use reportData instead of filteredData */}
                     <h3 className="text-xl font-bold mb-2">Expenses ({reportData.relevantExpenses.length})</h3>
                      <div className="max-h-96 overflow-y-auto border rounded-lg">
                         <table className="w-full text-sm">
                             <thead className="bg-gray-50 sticky top-0"><tr><th className="p-2 text-left">Category/Item</th><th className="p-2 text-right">Amount</th></tr></thead>
                             <tbody>
-                                {/* FIX: Use reportData instead of filteredData */}
                                 {reportData.relevantExpenses.map(exp => (
                                     <tr key={exp.id} className="border-b hover:bg-gray-50">
                                         <td className="p-2">{exp.category}{exp.itemName ? ` (${exp.itemName})`: ''}</td>

@@ -1,19 +1,28 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { MenuItem } from '../../types';
+import { useAppContext } from '../../context/AppContext';
 
 interface MenuItemFormModalProps {
     item: MenuItem | null;
     categoryName: string;
     allCategories: string[];
-    onSave: (item: MenuItem, categoryName: string) => void;
+    onSave: (item: MenuItem, categoryName: string, linkedInventoryId: string | null) => void;
     onCancel: () => void;
 }
 
 export const MenuItemFormModal: React.FC<MenuItemFormModalProps> = ({ item, categoryName, allCategories, onSave, onCancel }) => {
+    const { state } = useAppContext();
     const [name, setName] = useState('');
     const [price, setPrice] = useState('');
     const [description, setDescription] = useState('');
     const [selectedCategory, setSelectedCategory] = useState(categoryName);
+    const [linkedInventoryItemId, setLinkedInventoryItemId] = useState<string>('');
+
+    const availableInventoryItems = useMemo(() => {
+        return state.inventoryItems.filter(inv => 
+            !inv.menuItemId || (item && inv.menuItemId === item.id)
+        );
+    }, [state.inventoryItems, item]);
 
     useEffect(() => {
         if (item) {
@@ -21,8 +30,11 @@ export const MenuItemFormModal: React.FC<MenuItemFormModalProps> = ({ item, cate
             setPrice(item.price.toString());
             setDescription(item.description || '');
             setSelectedCategory(categoryName);
+
+            const linkedInv = state.inventoryItems.find(inv => inv.menuItemId === item.id);
+            setLinkedInventoryItemId(linkedInv ? linkedInv.id : '');
         }
-    }, [item, categoryName]);
+    }, [item, categoryName, state.inventoryItems]);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -31,8 +43,10 @@ export const MenuItemFormModal: React.FC<MenuItemFormModalProps> = ({ item, cate
             name,
             price: parseFloat(price),
             description: description.trim() || undefined,
+            manualPrice: item?.manualPrice,
+            options: item?.options,
         };
-        onSave(updatedItem, selectedCategory);
+        onSave(updatedItem, selectedCategory, linkedInventoryItemId || null);
     };
 
     const isFormInvalid = !name.trim() || !price || parseFloat(price) < 0 || !selectedCategory;
@@ -89,6 +103,21 @@ export const MenuItemFormModal: React.FC<MenuItemFormModalProps> = ({ item, cate
                             onChange={e => setDescription(e.target.value)}
                             className="mt-1 block w-full p-2 border rounded-md"
                         />
+                    </div>
+                    <div>
+                        <label htmlFor="inventoryLink" className="block text-sm font-medium text-gray-700">Link to Inventory Item (for auto-deduction)</label>
+                        <select
+                            id="inventoryLink"
+                            value={linkedInventoryItemId}
+                            onChange={e => setLinkedInventoryItemId(e.target.value)}
+                            className="mt-1 block w-full p-2 border rounded-md bg-gray-50"
+                        >
+                            <option value="">-- Not Linked --</option>
+                            {availableInventoryItems.map(inv => (
+                                <option key={inv.id} value={inv.id}>{inv.name} ({inv.stock} {inv.unit})</option>
+                            ))}
+                        </select>
+                        <p className="text-xs text-gray-500 mt-1">Only unlinked inventory items are shown here.</p>
                     </div>
                     <div className="flex justify-end space-x-3 pt-2">
                         <button type="button" onClick={onCancel} className="px-4 py-2 bg-gray-200 rounded-md hover:bg-gray-300">Cancel</button>

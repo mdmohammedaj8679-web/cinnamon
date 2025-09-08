@@ -1,4 +1,5 @@
 
+
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
@@ -7,7 +8,6 @@ import { ManagerDashboard } from './manager/ManagerDashboard';
 import { TableLayout } from './TableLayout';
 
 export const Dashboard: React.FC = () => {
-    // FIX: Destructure state from useAppContext to access user.
     const { state: { user }, dispatch } = useAppContext();
     const navigate = useNavigate();
 

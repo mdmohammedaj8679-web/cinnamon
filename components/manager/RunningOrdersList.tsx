@@ -1,8 +1,7 @@
-
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
-import { ArrowLeftIcon } from '../ui/Icons';
+import { ArrowLeftIcon, SearchIcon } from '../ui/Icons';
 import { Order } from '../../types';
 
 const RunningOrderCard: React.FC<{order: Order}> = ({ order }) => {
@@ -42,11 +41,27 @@ const RunningOrderCard: React.FC<{order: Order}> = ({ order }) => {
 };
 
 export const RunningOrdersList: React.FC = () => {
-    // FIX: Destructure state from useAppContext to access orders.
     const { state: { orders } } = useAppContext();
     const navigate = useNavigate();
-    // FIX: Cast Object.values(orders) to Order[] to resolve type errors.
-    const runningOrders = (Object.values(orders) as Order[]).filter(o => o.status === 'pending').sort((a, b) => a.createdAt - b.createdAt);
+    const [searchTerm, setSearchTerm] = useState('');
+
+    const runningOrders = useMemo(() => {
+        return (Object.values(orders) as Order[])
+            .filter(o => o.status === 'pending')
+            .sort((a, b) => a.createdAt - b.createdAt);
+    }, [orders]);
+
+    const filteredOrders = useMemo(() => {
+        if (!searchTerm.trim()) {
+            return runningOrders;
+        }
+        const lowercasedTerm = searchTerm.toLowerCase();
+        return runningOrders.filter(order =>
+            order.displayId.toLowerCase().includes(lowercasedTerm) ||
+            order.tableId.toLowerCase().includes(lowercasedTerm) ||
+            order.createdBy.toLowerCase().includes(lowercasedTerm)
+        );
+    }, [runningOrders, searchTerm]);
 
     return (
         <div className="flex flex-col h-screen bg-gray-50">
@@ -54,17 +69,29 @@ export const RunningOrdersList: React.FC = () => {
                 <button onClick={() => navigate('/')} className="p-2 rounded-full hover:bg-brand-accent transition">
                     <ArrowLeftIcon className="w-6 h-6 text-brand-primary" />
                 </button>
-                <h1 className="text-xl font-bold text-brand-text">All Running Orders ({runningOrders.length})</h1>
+                <h1 className="text-xl font-bold text-brand-text">All Running Orders ({filteredOrders.length})</h1>
                 <div className="w-10"></div>
             </header>
+            <div className="p-4 bg-white border-b">
+                <div className="relative">
+                    <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"/>
+                    <input
+                        type="text"
+                        placeholder="Search by Order ID, Table, or Waiter..."
+                        value={searchTerm}
+                        onChange={e => setSearchTerm(e.target.value)}
+                        className="w-full p-2 pl-10 border rounded-md"
+                    />
+                </div>
+            </div>
             <main className="flex-grow p-4 overflow-y-auto">
-                {runningOrders.length > 0 ? (
+                {filteredOrders.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                        {runningOrders.map(order => <RunningOrderCard key={order.orderId} order={order} />)}
+                        {filteredOrders.map(order => <RunningOrderCard key={order.orderId} order={order} />)}
                     </div>
                 ) : (
                     <div className="text-center py-16">
-                         <p className="text-gray-500 text-lg">No orders are currently running.</p>
+                         <p className="text-gray-500 text-lg">{searchTerm ? "No orders match your search." : "No orders are currently running."}</p>
                     </div>
                 )}
             </main>

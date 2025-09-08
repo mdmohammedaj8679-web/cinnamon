@@ -5,7 +5,6 @@ import { useAppContext } from '../context/AppContext';
 import { UtensilsIcon } from './ui/Icons';
 
 export const LoginPage: React.FC = () => {
-    // FIX: Destructure state from useAppContext to access users.
     const { state: { users }, dispatch } = useAppContext();
     const [selectedUserId, setSelectedUserId] = useState<string>('');
     const [pin, setPin] = useState<string>('');

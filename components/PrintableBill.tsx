@@ -1,122 +1,109 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
-import { Order, OrderItem } from '../types';
-
-const calculateTotals = (items: OrderItem[], discount: number) => {
-    const subTotal = items.reduce((acc, item) => {
-        if (item.status === 'ordered') {
-            return acc + item.price * item.quantity;
-        }
-        return acc;
-    }, 0);
-    const discountAmount = subTotal * (discount / 100);
-    const totalAfterDiscount = subTotal - discountAmount;
-    // Split the 5% tax for the receipt display
-    const cgst = totalAfterDiscount * 0.025;
-    const sgst = totalAfterDiscount * 0.025;
-    const grandTotal = totalAfterDiscount + cgst + sgst;
-
-    return { subTotal, discountAmount, cgst, sgst, grandTotal };
-};
 
 export const PrintableBill: React.FC = () => {
     const { orderId } = useParams<{ orderId: string }>();
     const { state: { orders } } = useAppContext();
+    
     const order = orderId ? orders[orderId] : null;
 
     useEffect(() => {
         if (order) {
-            // Use a short timeout to ensure content is rendered before printing
             const timer = setTimeout(() => {
                 window.print();
-                // Set a handler to close the window after the print dialog is closed
                 window.onafterprint = () => window.close();
-            }, 250);
+            }, 250); // Small delay to ensure content is rendered
             return () => clearTimeout(timer);
         }
     }, [order]);
-    
+
+    const { subTotal, discountAmount, tax, grandTotal } = useMemo(() => {
+        if (!order) return { subTotal: 0, discountAmount: 0, tax: 0, grandTotal: 0 };
+        const subTotal = order.items.reduce((acc, item) => (item.status === 'ordered' ? acc + item.price * item.quantity : acc), 0);
+        const discountAmount = subTotal * (order.discount / 100);
+        const totalAfterDiscount = subTotal - discountAmount;
+        const tax = totalAfterDiscount * 0.05; // Assuming 5% tax
+        const grandTotal = totalAfterDiscount + tax;
+        return { subTotal, discountAmount, tax, grandTotal };
+    }, [order]);
+
     if (!order) {
-        return <div className="p-8 font-sans text-center">Loading bill...</div>;
+        return <div className="p-8 font-mono text-center">Order not found...</div>;
     }
     
-    const { subTotal, discountAmount, cgst, sgst, grandTotal } = calculateTotals(order.items, order.discount);
-    const orderedItems = order.items.filter(item => item.status === 'ordered');
-    
-    const date = new Date(order.createdAt);
-    const time = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const isVoid = order.status === 'voided';
 
     return (
-        <div className="p-2 bg-white text-black text-xs font-mono w-[300px] mx-auto my-4">
-            <div className="text-center mb-2">
-                <h1 className="text-base font-bold">Cinnamon Agonda</h1>
-                <p>Beach, Agonda, Canacona, Goa 403702</p>
-                <p className="border-y border-dashed border-black my-1 py-1 text-sm">RECEIPT</p>
-            </div>
-
-            <div className="grid grid-cols-2 text-left text-[11px]">
-                <span>Invoice No: {order.displayId}</span>
-                <span className="text-right">Date: {date.toLocaleDateString('en-GB')}</span>
-                <span className="capitalize">Table: {order.tableId.replace('-', ' ')}</span>
-                <span className="text-right">Waiter: {order.createdBy}</span>
+        <div className="p-2 bg-white text-black text-sm font-mono w-[300px] mx-auto my-4">
+            <div className="text-center mb-4">
+                <h1 className="text-lg font-bold">Cinnamon Resto</h1>
+                <p>Agonda Beach, Goa</p>
+                <p>+91 12345 67890</p>
             </div>
             
-            <hr className="border-dashed border-black my-2" />
+            {isVoid && (
+                <div className="text-center border-y-2 border-black my-2 py-1">
+                    <h2 className="text-2xl font-bold">BILL VOIDED</h2>
+                    <p className="text-xs">Reason: {order.voidReason}</p>
+                </div>
+            )}
 
-            <table className="w-full text-[11px]">
+            <div className="mb-2">
+                <p>Bill No: {order.displayId}</p>
+                <p>Table: <span className="capitalize">{order.tableId.replace('-', ' ')}</span></p>
+                <p>Date: {new Date(order.createdAt).toLocaleString()}</p>
+                <p>Waiter: {order.createdBy}</p>
+            </div>
+
+            <table className="w-full text-left">
                 <thead>
-                    <tr className="border-b border-black">
-                        <th className="text-left font-semibold pb-1">Item</th>
-                        <th className="text-center font-semibold pb-1">Price</th>
-                        <th className="text-center font-semibold pb-1">Qty</th>
-                        <th className="text-right font-semibold pb-1">Total</th>
+                    <tr className="border-t border-b border-dashed">
+                        <th className="py-1">Item</th>
+                        <th className="py-1 text-center">Qty</th>
+                        <th className="py-1 text-right">Price</th>
+                        <th className="py-1 text-right">Total</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {orderedItems.map((item, index) => (
-                        <tr key={`${item.id}-${index}`} className="align-top">
-                            <td className="py-1">{item.name}</td>
-                            <td className="text-center py-1">{item.price.toFixed(2)}</td>
-                            <td className="text-center py-1">{item.quantity}</td>
-                            <td className="text-right py-1">{(item.price * item.quantity).toFixed(2)}</td>
-                        </tr>
+                    {order.items.map((item) => (
+                        <React.Fragment key={item.orderItemId}>
+                            <tr className={item.status === 'voided' ? 'line-through text-gray-500' : ''}>
+                               <td className="py-1 pr-1">{item.name}</td>
+                               <td className="py-1 text-center">{item.quantity}</td>
+                               <td className="py-1 text-right">{item.price.toFixed(2)}</td>
+                               <td className="py-1 text-right">{(item.price * item.quantity).toFixed(2)}</td>
+                            </tr>
+                            {item.addedBy !== order.createdBy && (
+                                <tr className="text-gray-600"><td colSpan={4} className="pl-2 text-xs italic">↳ Added by: {item.addedBy}</td></tr>
+                            )}
+                            {item.note && (
+                                <tr className="text-gray-600"><td colSpan={4} className="pl-2 text-xs italic">↳ Note: {item.note}</td></tr>
+                            )}
+                        </React.Fragment>
                     ))}
                 </tbody>
             </table>
-            
-            <hr className="border-dashed border-black my-2" />
 
-            <div className="mt-2 space-y-1 text-xs">
-                 <div className="flex justify-between">
-                    <span>Sub-Total:</span>
-                    <span>₹{subTotal.toFixed(2)}</span>
-                </div>
+            <div className="mt-2 pt-2 border-t border-dashed">
+                <div className="flex justify-between"><span>Subtotal:</span><span>{subTotal.toFixed(2)}</span></div>
                 {order.discount > 0 && (
-                    <div className="flex justify-between">
-                        <span>Discount ({order.discount}%):</span>
-                        <span>- {discountAmount.toFixed(2)}</span>
-                    </div>
+                    <div className="flex justify-between"><span>Discount ({order.discount}%):</span><span>- {discountAmount.toFixed(2)}</span></div>
                 )}
-                 <div className="flex justify-between">
-                    <span>CGST (2.5%):</span>
-                    <span>₹{cgst.toFixed(2)}</span>
-                </div>
-                 <div className="flex justify-between">
-                    <span>SGST (2.5%):</span>
-                    <span>₹{sgst.toFixed(2)}</span>
-                </div>
-                <hr className="border-dashed border-black my-1" />
-                <div className="flex justify-between">
-                    <span>Mode: {order.paymentMethod ? order.paymentMethod.charAt(0).toUpperCase() + order.paymentMethod.slice(1) : 'N/A'}</span>
-                    <span className="font-bold text-sm">Total: ₹{grandTotal.toFixed(2)}</span>
-                </div>
-                 <hr className="border-dashed border-black my-1" />
+                 <div className="flex justify-between"><span>Tax (5%):</span><span>{tax.toFixed(2)}</span></div>
+                <div className="flex justify-between font-bold text-lg border-t border-black mt-1 pt-1"><span>Grand Total:</span><span>₹{grandTotal.toFixed(2)}</span></div>
             </div>
-            
-            <div className="text-center mt-4">
-                <p>**THANK YOU, VISIT AGAIN!**</p>
-                <p>Time: {time}</p>
+
+            {order.status === 'paid' && (
+                <div className="text-center mt-2 pt-1 border-t border-dashed">
+                    <p className="font-bold text-lg">PAID</p>
+                    <p className="text-xs capitalize">({order.paymentMethod} Payment)</p>
+                </div>
+            )}
+
+            <div className="text-center mt-4 text-xs">
+                <p>Thank you for visiting!</p>
+                <p>Have a great day!</p>
             </div>
         </div>
     );

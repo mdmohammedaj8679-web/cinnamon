@@ -48,12 +48,16 @@ export const ManageMenu: React.FC = () => {
         }
     };
     
-    const handleSaveItem = (item: MenuItem, categoryName: string) => {
+    const handleSaveItem = (item: MenuItem, categoryName: string, linkedInventoryId: string | null) => {
         if (item.id) { // Editing existing item
             dispatch({ type: 'UPDATE_MENU_ITEM', payload: { categoryName, item } });
+            dispatch({ type: 'UPDATE_INVENTORY_LINK', payload: { menuItemId: item.id, newInventoryItemId: linkedInventoryId }});
         } else { // Adding new item
             const newItem = { ...item, id: `menu-${Date.now()}`};
             dispatch({ type: 'ADD_MENU_ITEM', payload: { categoryName, item: newItem } });
+            if (linkedInventoryId) {
+                dispatch({ type: 'UPDATE_INVENTORY_LINK', payload: { menuItemId: newItem.id, newInventoryItemId: linkedInventoryId }});
+            }
         }
         setIsModalOpen(false);
         setEditingItem(null);

@@ -13,7 +13,9 @@ import { ManageWaiters } from './components/manager/ManageWaiters';
 import { DailyExpenses } from './components/manager/DailyExpenses';
 import { SalesReport } from './components/manager/SalesReport';
 import { ManageMenu } from './components/manager/ManageMenu';
+import { ManageInventory } from './components/manager/ManageInventory';
 import { PrintableBill } from './components/PrintableBill';
+import { PrintableDayEndReport } from './components/manager/PrintableDayEndReport';
 
 const ManagerRoute: React.FC = () => {
     const { state: { user } } = useAppContext();
@@ -37,6 +39,7 @@ const AppRoutes: React.FC = () => {
             <Route path="/order/:tableId/:orderId" element={<OrderScreen />} />
             <Route path="/bill/:orderId" element={<BillScreen />} />
             <Route path="/print/:orderId" element={<PrintableBill />} />
+            <Route path="/print-day-report" element={<PrintableDayEndReport />} />
             
             <Route path="/take-order" element={<TableLayout />} />
 
@@ -49,6 +52,7 @@ const AppRoutes: React.FC = () => {
                 <Route path="/daily-expenses" element={<DailyExpenses />} />
                 <Route path="/sales-report" element={<SalesReport />} />
                 <Route path="/manage-menu" element={<ManageMenu />} />
+                <Route path="/manage-inventory" element={<ManageInventory />} />
             </Route>
 
             <Route path="*" element={<Navigate to="/" />} />

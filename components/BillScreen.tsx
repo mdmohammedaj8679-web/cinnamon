@@ -109,7 +109,7 @@ export const BillScreen: React.FC = () => {
 
     const handleVoidItem = (reason: string) => {
         if (voidingItem) {
-            dispatch({ type: 'VOID_ITEM', payload: { orderId: order.orderId, itemId: voidingItem.id, reason } });
+            dispatch({ type: 'VOID_ITEM', payload: { orderId: order.orderId, orderItemId: voidingItem.orderItemId, reason } });
         }
         setVoidingItem(null);
     };
@@ -130,20 +130,21 @@ export const BillScreen: React.FC = () => {
     };
 
     return (
-        <div className="flex h-screen bg-gray-100">
+        <div className="flex flex-col h-screen bg-gray-100">
             {voidingItem && <VoidItemModal item={voidingItem} onConfirm={handleVoidItem} onCancel={() => setVoidingItem(null)} />}
             {showPaymentModal && <PaymentModal total={grandTotal} onConfirm={handlePayment} onCancel={() => setShowPaymentModal(false)} />}
             {showDiscountModal && <DiscountModal currentDiscount={order.discount} onConfirm={handleApplyDiscount} onCancel={() => setShowDiscountModal(false)} />}
             
-            {/* Left: Bill Details */}
-            <div className="w-3/5 flex flex-col">
-                <header className="bg-white shadow-sm p-4 flex items-center justify-between">
+            {/* Main content area (scrollable) */}
+            <div className="flex-grow flex flex-col overflow-hidden">
+                <header className="bg-white shadow-sm p-4 flex items-center justify-between flex-shrink-0">
                     <div className="flex items-center">
                         <button onClick={() => navigate('/')} className="p-2 rounded-full hover:bg-gray-200">
                             <ArrowLeftIcon className="w-6 h-6 text-brand-primary" />
                         </button>
                         <div className="ml-4">
-                            <h1 className="text-xl font-bold capitalize">{order.tableId.replace('-', ' ')} - Bill #{order.displayId}</h1>
+                            <h1 className="text-xl font-bold text-brand-text">Cinnamon Resto</h1>
+                            <p className="text-md capitalize text-gray-600">{order.tableId.replace('-', ' ')} - Bill #{order.displayId}</p>
                             <p className="text-sm text-gray-500">Waiter: {order.createdBy} | Date: {new Date(order.createdAt).toLocaleString()}</p>
                         </div>
                     </div>
@@ -161,7 +162,7 @@ export const BillScreen: React.FC = () => {
                      </div>
                 </header>
 
-                <div className="p-2 bg-gray-200">
+                <div className="p-2 bg-gray-200 flex-shrink-0">
                     <div className="flex justify-center rounded-lg bg-gray-300 p-1">
                         <button onClick={() => setView('bill')} className={`flex-1 py-2 font-semibold rounded-md ${view === 'bill' ? 'bg-white shadow' : ''}`}>Bill View</button>
                         <button onClick={() => setView('kot')} className={`flex-1 py-2 font-semibold rounded-md ${view === 'kot' ? 'bg-white shadow' : ''}`}>KOT View</button>
@@ -181,10 +182,13 @@ export const BillScreen: React.FC = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                {order.items.map((item, index) => (
-                                    <tr key={index} className={`border-b ${item.status === 'voided' ? 'bg-red-100 text-gray-500 line-through' : ''}`}>
+                                {order.items.map((item) => (
+                                    <tr key={item.orderItemId} className={`border-b ${item.status === 'voided' ? 'bg-red-100 text-gray-500 line-through' : ''}`}>
                                         <td className="p-2">
                                             {item.name}
+                                            {item.addedBy !== order.createdBy && (
+                                                <p className="text-xs text-gray-500 italic">Added by: {item.addedBy}</p>
+                                            )}
                                             {item.note && <p className="text-xs text-blue-600 italic">Note: {item.note}</p>}
                                         </td>
                                         <td className="p-2 text-center">{item.quantity}</td>
@@ -218,11 +222,14 @@ export const BillScreen: React.FC = () => {
                             <hr className="border-dashed border-black my-2" />
                             <div className="space-y-2">
                                 {order.items.filter(item => item.status === 'ordered').map((item, index) => (
-                                    <div key={`${item.id}-${index}`}>
+                                    <div key={`${item.orderItemId}-${index}`}>
                                         <div className="flex items-start text-base">
                                             <span className="font-bold w-8">{item.quantity}x</span>
                                             <span className="flex-1 font-semibold">{item.name}</span>
                                         </div>
+                                        {item.addedBy !== order.createdBy && (
+                                            <p className="pl-8 text-sm text-gray-500 italic">--&gt; Added by: {item.addedBy}</p>
+                                        )}
                                         {item.note && (
                                             <p className="pl-8 text-sm text-blue-600 italic">--&gt; {item.note}</p>
                                         )}
@@ -235,37 +242,44 @@ export const BillScreen: React.FC = () => {
                 </main>
             </div>
 
-            {/* Right: Summary & Actions */}
-            <div className="w-2/5 bg-white border-l flex flex-col p-6">
-                <h2 className="text-2xl font-bold border-b pb-4 mb-4">Summary</h2>
-                <div className="space-y-3 text-lg flex-grow">
-                    <div className="flex justify-between"><span>Subtotal</span> <span className="font-semibold">₹{subTotal.toFixed(2)}</span></div>
-                    <div className="flex justify-between">
-                        <button onClick={() => !isBillSettled && setShowDiscountModal(true)} className="text-blue-600 hover:underline disabled:text-gray-500 disabled:no-underline" disabled={isBillSettled}>Discount ({order.discount}%)</button>
-                        <span className="font-semibold text-red-600">- ₹{discountAmount.toFixed(2)}</span>
+            {/* Bottom summary bar */}
+            <div className="w-full bg-white border-t p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)] flex-shrink-0">
+                <div className="max-w-7xl mx-auto flex justify-between items-center">
+                    {/* Summary Details */}
+                    <div className="flex flex-wrap items-center gap-x-4 md:gap-x-6">
+                        <div>
+                            <span className="text-xs text-gray-500 block">Subtotal</span>
+                            <span className="font-semibold text-base">₹{subTotal.toFixed(2)}</span>
+                        </div>
+                        <div className="border-l pl-4 md:pl-6">
+                            <button onClick={() => !isBillSettled && setShowDiscountModal(true)} className="text-xs text-blue-600 hover:underline disabled:text-gray-500 disabled:no-underline" disabled={isBillSettled}>Discount ({order.discount}%)</button>
+                            <p className="font-semibold text-base text-red-600">- ₹{discountAmount.toFixed(2)}</p>
+                        </div>
+                        <div className="border-l pl-4 md:pl-6">
+                            <span className="text-xs text-gray-500 block">Tax (5%)</span>
+                            <span className="font-semibold text-base">₹{tax.toFixed(2)}</span>
+                        </div>
+                        <div className="border-l pl-4 md:pl-6">
+                            <span className="text-sm text-gray-500 block">Grand Total</span>
+                            <span className="font-bold text-xl md:text-3xl text-brand-primary">₹{grandTotal.toFixed(2)}</span>
+                        </div>
                     </div>
-                    <div className="flex justify-between"><span>CGST + SGST (5%)</span> <span className="font-semibold">₹{tax.toFixed(2)}</span></div>
-                    <div className="border-t-2 border-dashed my-4"></div>
-                    <div className="flex justify-between text-3xl font-bold text-brand-primary">
-                        <span>Grand Total</span>
-                        <span>₹{grandTotal.toFixed(2)}</span>
+                    {/* Actions */}
+                    <div className="flex-shrink-0 ml-4">
+                        {isBillSettled ? (
+                            <div className="text-center p-2 rounded-lg bg-gray-200">
+                                <h3 className="text-lg font-bold capitalize text-brand-text">Bill {order.status}</h3>
+                                {order.status === 'paid' && <p className="text-xs">Paid via {order.paymentMethod}</p>}
+                                {order.closedAt && <p className="text-xs">Closed: {new Date(order.closedAt).toLocaleTimeString()}</p>}
+                            </div>
+                        ) : (
+                            <button onClick={() => setShowPaymentModal(true)} className="py-3 px-6 bg-brand-success text-white font-bold text-lg rounded-lg hover:opacity-90 flex items-center justify-center">
+                                <DollarSignIcon className="inline w-6 h-6 mr-2" />
+                                <span>Settle Bill</span>
+                            </button>
+                        )}
                     </div>
                 </div>
-
-                {isBillSettled ? (
-                    <div className="text-center p-4 rounded-lg bg-gray-200">
-                        <h3 className="text-2xl font-bold capitalize text-brand-text">Bill {order.status}</h3>
-                        {order.status === 'paid' && <p>Paid via {order.paymentMethod}</p>}
-                        {order.closedAt && <p className="text-sm">Closed at: {new Date(order.closedAt).toLocaleString()}</p>}
-                    </div>
-                ) : (
-                    <div className="space-y-3">
-                        <button onClick={() => setShowPaymentModal(true)} className="w-full py-4 bg-brand-success text-white font-bold text-xl rounded-lg hover:opacity-90">
-                            <DollarSignIcon className="inline w-6 h-6 mr-2" />
-                            Settle Bill
-                        </button>
-                    </div>
-                )}
             </div>
         </div>
     );

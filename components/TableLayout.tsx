@@ -1,4 +1,5 @@
 
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../context/AppContext';
@@ -6,7 +7,6 @@ import { Table } from '../types';
 import { UtensilsIcon, BedIcon, ArrowLeftIcon } from './ui/Icons';
 
 export const TableLayout: React.FC = () => {
-    // FIX: Destructure state from useAppContext to access tables and user.
     const { state: { tables, user } } = useAppContext();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<'tables' | 'rooms'>('tables');

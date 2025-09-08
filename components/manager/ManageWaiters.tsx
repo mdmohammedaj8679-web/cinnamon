@@ -8,7 +8,6 @@ import { WaiterFormModal } from './WaiterFormModal';
 import { useNavigate } from 'react-router-dom';
 
 export const ManageWaiters: React.FC = () => {
-    // FIX: Destructure state from useAppContext to access users.
     const { state: { users }, dispatch } = useAppContext();
     const navigate = useNavigate();
     const [isModalOpen, setIsModalOpen] = useState(false);

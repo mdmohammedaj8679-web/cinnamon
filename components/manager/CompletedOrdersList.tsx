@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -14,7 +13,6 @@ const toLocalDateString = (date: Date) => {
 };
 
 export const CompletedOrdersList: React.FC = () => {
-    // FIX: Destructure state from useAppContext to access orders.
     const { state: { orders }, dispatch } = useAppContext();
     const navigate = useNavigate();
     const [searchTerm, setSearchTerm] = useState('');
@@ -22,7 +20,6 @@ export const CompletedOrdersList: React.FC = () => {
     const [voidingBill, setVoidingBill] = useState<Order | null>(null);
 
     const completedOrders = useMemo(() => {
-        // FIX: Cast Object.values(orders) to Order[] to resolve type errors.
         return (Object.values(orders) as Order[])
             .filter(o => o.status === 'paid')
             .sort((a, b) => (b.closedAt || 0) - (a.closedAt || 0));
@@ -30,7 +27,12 @@ export const CompletedOrdersList: React.FC = () => {
 
     const filteredOrders = useMemo(() => {
         return completedOrders.filter(order => {
-            const matchesSearch = order.displayId.includes(searchTerm) || order.tableId.toLowerCase().includes(searchTerm.toLowerCase());
+            const lowercasedTerm = searchTerm.toLowerCase();
+            const matchesSearch =
+                order.displayId.toLowerCase().includes(lowercasedTerm) ||
+                order.tableId.toLowerCase().includes(lowercasedTerm) ||
+                order.createdBy.toLowerCase().includes(lowercasedTerm);
+
             const orderDate = toLocalDateString(new Date(order.closedAt!));
             const matchesDate = !dateFilter || orderDate === dateFilter;
             return matchesSearch && matchesDate;
@@ -68,7 +70,7 @@ export const CompletedOrdersList: React.FC = () => {
                         <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"/>
                         <input
                             type="text"
-                            placeholder="Search by Order ID or Table..."
+                            placeholder="Search by Order ID, Table, or Waiter..."
                             value={searchTerm}
                             onChange={e => setSearchTerm(e.target.value)}
                             className="w-full p-2 pl-10 border rounded-md"

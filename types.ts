@@ -28,10 +28,12 @@ export interface MenuCategory {
 
 export interface OrderItem {
   id: string;
+  orderItemId: string; // Unique identifier for the item within an order
   name: string;
   price: number;
   quantity: number;
   status: 'ordered' | 'voided';
+  addedBy: string; // Name of the user who added the item
   note?: string; // For void reason or special requests
   manualPrice?: boolean;
 }
@@ -63,11 +65,31 @@ export interface Table {
 export type ExpenseCategory = 'Vegetable' | 'Dairy' | 'Alcohol' | 'Other';
 
 export interface Expense {
-    id: string;
+    id:string;
     date: string; // YYYY-MM-DD
     category: ExpenseCategory;
     amount: number;
     itemName?: string;
+}
+
+export interface StockHistoryEntry {
+  timestamp: number;
+  action: 'sale' | 'stock_received' | 'stock_adjusted' | 'void';
+  quantityChange: number; // Can be positive or negative
+  newStockLevel: number;
+  details?: string; // e.g., Order ID, "Manual update", "Initial stock"
+}
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  unit: string; // e.g., kg, grams, liters, bottles, pieces
+  stock: number;
+  sold: number;
+  lowStockThreshold: number;
+  menuItemId?: string; // Links to a MenuItem's id for automatic deduction
+  history: StockHistoryEntry[];
 }
 
 export interface AppState {
@@ -77,4 +99,6 @@ export interface AppState {
   menu: MenuCategory[];
   orders: Record<string, Order>; // Indexed by orderId
   expenses: Expense[];
+  dayStartDate: number | null;
+  inventoryItems: InventoryItem[];
 }

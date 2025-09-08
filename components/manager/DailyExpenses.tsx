@@ -1,4 +1,5 @@
 
+
 import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../../context/AppContext';
@@ -7,7 +8,6 @@ import { ArrowLeftIcon, PlusCircleIcon, Trash2Icon } from '../ui/Icons';
 import { ExpenseFormModal } from './ExpenseFormModal';
 
 export const DailyExpenses: React.FC = () => {
-    // FIX: Destructure state from useAppContext to access expenses.
     const { state: { expenses }, dispatch } = useAppContext();
     const navigate = useNavigate();
     const [isModalOpen, setIsModalOpen] = useState(false);
